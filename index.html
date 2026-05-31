@@ -559,7 +559,7 @@ function showVisionCard(){
   }
   // Determine what this player sees
   var sees=getVision(visionPlayer);
-  document.getElementById('visionPhaseLabel').textContent=sees.phase;
+  document.getElementById('visionPhaseLabel').textContent='NIGHT VISION';
   document.getElementById('visionTapHint').textContent='TAP CARD TO SEE YOUR VISION';
   // Prepare card content
   var content=document.getElementById('visionCardContent');
@@ -599,7 +599,7 @@ function getVision(idx){
   if(n==='Merlin'){
     // Merlin sees all evil players
     return {
-      phase:'MERLIN\'S VISION',icon:'\u2648',
+      phase:'NIGHT VISION',icon:'\u2648',
       title:'You see the agents of Evil',
       players:evils,chipType:'evil',
       msg:'These players serve Mordred. Stay silent — reveal nothing.'
@@ -612,7 +612,7 @@ function getVision(idx){
     // Shuffle so order doesn't reveal identity
     if(seen.length===2 && Math.random()<0.5){ var tmp=seen[0];seen[0]=seen[1];seen[1]=tmp; }
     return {
-      phase:'PERCIVAL\'S VISION',icon:'\u269D',
+      phase:'NIGHT VISION',icon:'\u269D',
       title:'One of these is Merlin (you don\'t know which)',
       players:seen,chipType:'unknown',
       msg:'Protect the true Merlin. Morgana may deceive you.'
@@ -629,7 +629,7 @@ function getVision(idx){
       };
     }
     return {
-      phase:'EVIL\'S COUNCIL',icon:'\u2620',
+      phase:'NIGHT VISION',icon:'\u2620',
       title:'Your fellow agents of Evil',
       players:others,chipType:'evil',
       msg:'You know each other. Deceive the good players.'
