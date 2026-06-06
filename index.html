@@ -450,7 +450,7 @@ var teamSize,selectedTeam,votes,curVoterIndex,votingMembers;
 
 var PLAYER_CONFIG={4:{good:2,evil:2},5:{good:3,evil:2},6:{good:4,evil:2},7:{good:4,evil:3},8:{good:5,evil:3},9:{good:6,evil:3},10:{good:6,evil:4}};
 var QUEST_SIZES={4:[2,2,3,3,3],5:[2,3,2,3,3],6:[2,3,4,3,4],7:[2,3,3,4,4],8:[3,4,4,5,5],9:[3,4,4,5,5],10:[3,4,4,5,5]};
-var FOURTH_DOUBLE=[7,8,9,10];
+var FOURTH_DOUBLE=[8,9,10];
 
 // ===== SPLASH =====
 function onSplashClick(){
@@ -861,6 +861,11 @@ function openVoteModal(){
   playClick();
   var pIdx=votingMembers[curVoterIndex];
   document.getElementById('modalSub').textContent=pName(pIdx)+' — your vote is yours alone';
+  var container=document.querySelector('.vote-choice-btns');
+  if(Math.random()<0.5){
+    var btns=container.querySelectorAll('button');
+    container.appendChild(btns[0]);
+  }
   document.getElementById('voteModal').classList.add('open');
 }
 function castVote(result){
