@@ -212,6 +212,39 @@ body{font-family:'Cinzel',serif;background:var(--midnight);color:var(--gold);min
 .vision-dot{width:8px;height:8px;border-radius:50%;background:rgba(201,168,76,.2);border:1px solid rgba(201,168,76,.3);transition:all .3s;}
 .vision-dot.vdone{background:var(--gold);}
 .vision-dot.vcurrent{background:var(--gold-light);box-shadow:0 0 8px var(--gold);}
+
+/* VISION TIMER */
+.vision-timer-wrap{display:flex;flex-direction:column;align-items:center;gap:.3rem;margin-top:.3rem;}
+.vision-timer-ring{position:relative;width:64px;height:64px;}
+.vision-timer-svg{transform:rotate(-90deg);}
+.vision-timer-circle-bg{fill:none;stroke:rgba(201,168,76,.15);stroke-width:5;}
+.vision-timer-circle{fill:none;stroke:var(--gold);stroke-width:5;stroke-linecap:round;stroke-dasharray:170;stroke-dashoffset:0;transition:stroke-dashoffset .1s linear;}
+.vision-timer-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Cinzel Decorative',serif;font-size:1.15rem;color:var(--gold-light);}
+.vision-timer-label{font-size:.6rem;letter-spacing:.2em;color:var(--silver);opacity:.6;text-align:center;}
+
+/* ASSASSIN SCREEN */
+#assassinScreen{background:linear-gradient(160deg,#14060a,#060d14);align-items:center;justify-content:center;padding:1.5rem;gap:.9rem;}
+.assassin-title{font-family:'Cinzel Decorative',serif;font-size:1.1rem;color:#ff4a4a;text-shadow:0 0 20px rgba(255,74,74,.6);text-align:center;}
+.assassin-sub{font-family:'IM Fell English',serif;font-style:italic;color:var(--silver);font-size:.78rem;text-align:center;opacity:.75;max-width:300px;}
+.assassin-list{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;max-width:340px;}
+.assassin-chip{padding:.5rem 1rem;border-radius:22px;font-size:.74rem;font-family:'Cinzel',serif;border:1px solid rgba(255,74,74,.4);background:rgba(255,74,74,.08);color:#f0b0b0;cursor:pointer;transition:all .25s;}
+.assassin-chip:hover{background:rgba(255,74,74,.22);border-color:#ff4a4a;color:#fff;}
+.assassin-chip.selected{background:rgba(255,74,74,.35);border-color:#ff4a4a;color:#fff;box-shadow:0 0 14px rgba(255,74,74,.5);}
+.assassin-confirm{width:100%;max-width:300px;padding:.8rem;background:linear-gradient(135deg,rgba(255,74,74,.2),rgba(255,74,74,.08));border:1px solid #ff4a4a;color:#ff4a4a;font-family:'Cinzel',serif;font-size:.8rem;letter-spacing:.18em;font-weight:700;border-radius:10px;cursor:pointer;transition:all .3s;}
+.assassin-confirm:disabled{opacity:.3;cursor:not-allowed;}
+.assassin-confirm:not(:disabled):hover{background:rgba(255,74,74,.38);}
+
+/* ASSASSIN RESULT */
+#assassinResult{display:none;position:fixed;inset:0;z-index:400;align-items:center;justify-content:center;flex-direction:column;backdrop-filter:blur(12px);padding:2rem;text-align:center;}
+#assassinResult.show{display:flex;}
+#assassinResult.evil-wins{background:rgba(20,0,0,.92);}
+#assassinResult.good-wins{background:rgba(0,8,24,.92);}
+.ar-title{font-family:'Cinzel Decorative',serif;font-size:clamp(2rem,12vw,4.5rem);font-weight:900;animation:resultPop .5s cubic-bezier(.34,1.56,.64,1) forwards;}
+.ar-evil{color:#ff4a4a;text-shadow:0 0 40px rgba(255,74,74,.8);}
+.ar-good{color:#4a9eff;text-shadow:0 0 40px rgba(74,158,255,.8);}
+.ar-merlin{font-family:'IM Fell English',serif;font-style:italic;color:var(--silver);font-size:.88rem;margin-top:.8rem;opacity:.85;}
+.ar-btn{margin-top:1.8rem;padding:.8rem 2.2rem;background:rgba(201,168,76,.2);border:1px solid var(--gold);color:var(--gold-light);font-family:'Cinzel',serif;font-size:.86rem;letter-spacing:.2em;border-radius:8px;cursor:pointer;transition:all .3s;}
+.ar-btn:hover{background:rgba(201,168,76,.35);}
 </style>
 </head>
 <body>
@@ -306,6 +339,17 @@ body{font-family:'Cinzel',serif;background:var(--midnight);color:var(--gold);min
   </div>
   <div class="vision-tap-hint" id="visionTapHint">TAP CARD TO SEE YOUR VISION</div>
   <div class="vision-progress" id="visionProgress"></div>
+  <!-- vision timer (shown after flip) -->
+  <div class="vision-timer-wrap" id="visionTimerWrap" style="display:none;">
+    <div class="vision-timer-ring">
+      <svg class="vision-timer-svg" viewBox="0 0 60 60" width="64" height="64">
+        <circle class="vision-timer-circle-bg" cx="30" cy="30" r="27"/>
+        <circle class="vision-timer-circle" id="visionTimerCircle" cx="30" cy="30" r="27"/>
+      </svg>
+      <div class="vision-timer-num" id="visionTimerNum">5</div>
+    </div>
+    <div class="vision-timer-label">MEMORISE YOUR VISION</div>
+  </div>
 </div>
 
 <!-- SPINNER -->
@@ -645,6 +689,32 @@ function getVision(idx){
   }
 }
 
+var visionTimerInterval=null, visionTimerSecondsLeft=0;
+function startVisionTimer(){
+  visionTimerSecondsLeft=5;
+  var circle=document.getElementById('visionTimerCircle');
+  var numEl=document.getElementById('visionTimerNum');
+  var wrap=document.getElementById('visionTimerWrap');
+  var totalDash=170;
+  wrap.style.display='flex';
+  numEl.textContent=visionTimerSecondsLeft;
+  circle.style.strokeDashoffset='0';
+  document.getElementById('visionTapHint').textContent='WAIT — MEMORISE YOUR VISION';
+  if(visionTimerInterval) clearInterval(visionTimerInterval);
+  visionTimerInterval=setInterval(function(){
+    visionTimerSecondsLeft--;
+    numEl.textContent=visionTimerSecondsLeft;
+    var progress=(5-visionTimerSecondsLeft)/5;
+    circle.style.strokeDashoffset=String(totalDash*progress);
+    if(visionTimerSecondsLeft<=0){
+      clearInterval(visionTimerInterval);
+      visionTimerInterval=null;
+      wrap.style.display='none';
+      document.getElementById('visionTapHint').textContent='TAP AGAIN TO HIDE & PASS';
+    }
+  },1000);
+}
+
 function onVisionCardClick(){
   if(!visionShowing){
     playCardFlip();
@@ -670,12 +740,16 @@ function onVisionCardClick(){
       msg.textContent=sees.msg; chips.appendChild(msg);
     }
     box.style.display='block';
-    document.getElementById('visionTapHint').textContent='TAP AGAIN TO HIDE & PASS';
     visionShowing=true;
+    // Start 5-second timer
+    startVisionTimer();
   } else {
+    // Only allow unflip after timer has finished
+    if(visionTimerInterval!==null || visionTimerSecondsLeft>0) return;
     playCardFlip();
     document.getElementById('visionCardInner').classList.remove('flipped');
     document.getElementById('visionInfoBox').style.display='none';
+    document.getElementById('visionTimerWrap').style.display='none';
     visionShowing=false;
     if(visionPlayer<numPlayers-1){
       visionPlayer++;
@@ -957,15 +1031,100 @@ function openHistory(){
 }
 function closeHistory(){document.getElementById('historyModal').classList.remove('open');}
 
+// ===== ASSASSIN PHASE =====
+var assassinTarget=-1;
+function startAssassinPhase(){
+  var assassinIdx=-1;
+  for(var i=0;i<numPlayers;i++){if(roles[i].name==='Assassin'){assassinIdx=i;break;}}
+  if(assassinIdx<0){showFinalGoodWins();return;}
+  var goodPlayers=[];
+  for(var j=0;j<numPlayers;j++){if(roles[j].team==='good') goodPlayers.push(j);}
+  var whoName=pName(assassinIdx);
+  document.getElementById('assassinWho').textContent=whoName+', you have one chance — name Merlin to claim victory for Evil!';
+  var list=document.getElementById('assassinList');
+  list.innerHTML='';
+  assassinTarget=-1;
+  document.getElementById('assassinConfirmBtn').disabled=true;
+  goodPlayers.forEach(function(idx){
+    var chip=document.createElement('button');
+    chip.className='assassin-chip';
+    chip.textContent=pName(idx);
+    chip.dataset.idx=idx;
+    chip.onclick=function(){
+      list.querySelectorAll('.assassin-chip').forEach(function(c){c.classList.remove('selected');});
+      chip.classList.add('selected');
+      assassinTarget=parseInt(chip.dataset.idx);
+      document.getElementById('assassinConfirmBtn').disabled=false;
+    };
+    list.appendChild(chip);
+  });
+  showScreen('assassinScreen');
+}
+
+function assassinGuess(){
+  playClick();
+  if(assassinTarget<0) return;
+  var merlinIdx=-1;
+  for(var i=0;i<numPlayers;i++){if(roles[i].name==='Merlin'){merlinIdx=i;break;}}
+  var merlinName=merlinIdx>=0?pName(merlinIdx):'Merlin';
+  var guessedName=pName(assassinTarget);
+  var ar=document.getElementById('assassinResult');
+  var arTitle=document.getElementById('arTitle');
+  var arMerlin=document.getElementById('arMerlin');
+  if(assassinTarget===merlinIdx){
+    ar.className='show evil-wins';
+    arTitle.className='ar-title ar-evil';
+    arTitle.textContent='Evil Triumphs!';
+    arMerlin.textContent=guessedName+' was indeed Merlin. The realm falls to darkness.';
+    playFailure();spawnParticles('failure');
+  } else {
+    ar.className='show good-wins';
+    arTitle.className='ar-title ar-good';
+    arTitle.textContent='Good Prevails!';
+    arMerlin.textContent=guessedName+' was not Merlin — the true Merlin was '+merlinName+'. The realm is saved!';
+    playFanfare();spawnParticles('success');
+  }
+}
+
+function showFinalGoodWins(){
+  var t=document.getElementById('gameOverTitle'),s=document.getElementById('gameOverSub'),sc=document.getElementById('gameOverScores');
+  t.textContent='Good Prevails!';t.className='go-title go-win';
+  s.textContent="Arthur's knights have completed their sacred quests.";playFanfare();
+  sc.textContent='✔ '+questSuccesses+' Successes  ✖ '+questFailures+' Failures';
+  showScreen('gameOver');
+}
+
 // ===== GAME OVER =====
 function endGame(winner){
   var t=document.getElementById('gameOverTitle'),s=document.getElementById('gameOverSub'),sc=document.getElementById('gameOverScores');
-  if(winner==='good'){t.textContent='Good Prevails!';t.className='go-title go-win';s.textContent="Arthur’s knights have completed their sacred quests.";playFanfare();}
-  else{t.textContent='Evil Triumphs!';t.className='go-title go-lose';s.textContent="Mordred’s darkness has consumed the realm.";playFailure();}
-  sc.textContent='✔ '+questSuccesses+' Successes  ✖ '+questFailures+' Failures';
+  if(winner==='good'){
+    startAssassinPhase();
+    return;
+  }
+  t.textContent='Evil Triumphs!';t.className='go-title go-lose';s.textContent="Mordred's darkness has consumed the realm.";playFailure();
+  sc.textContent='✔ '+questSuccesses+' Successes  ✖ '+questFailures+' Failures';
   showScreen('gameOver');
 }
-function resetGame(){playClick();showScreen('playerCount');}
+function resetGame(){
+  document.getElementById('assassinResult').className='';
+  playClick();showScreen('playerCount');
+}
 </script>
+<!-- ASSASSIN SCREEN -->
+<div id="assassinScreen" class="screen">
+  <div class="assassin-title">&#9876; THE ASSASSIN STRIKES &#9876;</div>
+  <div class="assassin-sub" id="assassinWho"></div>
+  <div class="section-label">CHOOSE YOUR TARGET — WHO IS MERLIN?</div>
+  <div class="assassin-list" id="assassinList"></div>
+  <button class="assassin-confirm" id="assassinConfirmBtn" onclick="assassinGuess()" disabled>&#9876; NAME AS MERLIN</button>
+</div>
+
+<!-- ASSASSIN RESULT -->
+<div id="assassinResult">
+  <div class="ar-title" id="arTitle"></div>
+  <div class="ar-merlin" id="arMerlin"></div>
+  <button class="ar-btn" onclick="resetGame()">&#9876; PLAY AGAIN &#9876;</button>
+</div>
+
 </body>
 </html>
