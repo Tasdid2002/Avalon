@@ -707,10 +707,14 @@ function showVisionCard(){
 function getVision(idx){
   var role=roles[idx];
   var n=role.name;
-  // Find evil players
+  // Find evil players. Oberon is hidden from Evil, but Merlin can see him.
   var evils=[];
+  var allEvils=[];
   for(var i=0;i<numPlayers;i++){
-    if(roles[i].team==='evil' && roles[i].name!=='Oberon') evils.push(i);
+    if(roles[i].team==='evil'){
+      allEvils.push(i);
+      if(roles[i].name!=='Oberon') evils.push(i);
+    }
   }
   // Find merlin
   var merlinIdx=-1, morganaIdx=-1;
@@ -724,15 +728,15 @@ function getVision(idx){
       phase:'NIGHT VISION',icon:'\u2620',
       title:'You stand alone in darkness',
       players:[],chipType:'evil',
-      msg:'You are Oberon. You know no other agents of Evil, and they do not know you. Merlin does not see you.'
+      msg:'You are Oberon. You know no other agents of Evil, and they do not know you. Merlin can see you, but the other agents of Evil cannot.'
     };
   } else if(n==='Merlin'){
     // Merlin sees all evil players
     return {
       phase:'NIGHT VISION',icon:'\u2648',
       title:'You see the agents of Evil',
-      players:evils,chipType:'evil',
-      msg:'These players serve Mordred. Stay silent — reveal nothing.'
+      players:allEvils,chipType:'evil',
+      msg:'These players serve Evil. Stay silent — reveal nothing.'
     };
   } else if(n==='Percival'){
     // Percival sees Merlin and Morgana but doesn't know which is which
